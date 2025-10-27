@@ -1,0 +1,50 @@
+enum engine_status_t {
+    WORKING,
+    FAULT,
+    UNDEFINED,
+}
+
+{agregator
+    pub link $1 as i32 vx;
+    pub link $2 as i32 vy;
+    pub link $3 as i32 vz;
+    pub link $(4-6) as list[i32] coords;
+    
+    link $(7-9)(14-15) as list[bit] power_bits;
+    pub f32 power;
+
+    integrate power(power_bits) {
+        self = 0f32;
+        int pow_int = 0;
+        for i, b in enumerate(values) {
+            pow_int |= b << (i + 2);
+        }
+        self = float(pow_int) / 10;
+    }
+    
+    link $(10-13) as list[bit] status_bits;
+    pub engine_status_t status;
+
+    integrate status(status_bits) {
+        int status_int = int(status_bits);
+        self = if status_int == 0x3 {
+            engine_status_t::WORKING;
+        } elif status_int == 0b001 {
+            engine_status_t::FAULT;
+        } else {
+            engine_status_t::UNDEFINED;
+        }
+    }
+}
+
+{thread1
+    import agregator::(vx, vy, vz) as vx, vy, vz;
+    
+    int speed = 0;
+    
+    integrate speed(vx, vy, vz) {
+        float self = sqrt(pow(vx) + pow(vy) + pow(vz));
+    }
+
+    link $40 to speed;
+}
